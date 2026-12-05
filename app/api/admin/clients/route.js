@@ -118,7 +118,7 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { display_name, last_name, email, event_date, event_type } = body || {};
+  const { display_name, last_name, email, event_date, event_type, honoree } = body || {};
   if (!display_name || !last_name || !email || !event_date) {
     return NextResponse.json(
       { error: 'display_name, last_name, email, and event_date are required' },
@@ -139,6 +139,8 @@ export async function POST(request) {
       password_hash,
       event_date,
       event_type: event_type || null,
+      // Josh 12/2: Honoree from the New client form → the info sheet's Honoree Name(s)
+      ...(honoree && String(honoree).trim() ? { admin_info: { honoree_names: String(honoree).trim() } } : {}),
     })
     .select('id, display_name, email, portal_token, event_date, event_type')
     .single();

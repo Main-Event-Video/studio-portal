@@ -535,6 +535,7 @@ export default function AdminPage() {
 
   // create form
   const [form, setForm] = useState({
+    honoree: '', // Josh 12/2: Honoree asked at New client; saved to admin_info.honoree_names
     display_name: '',
     last_name: '',
     email: '',
@@ -839,8 +840,10 @@ export default function AdminPage() {
   // into the client's admin_info (same store as the info sheet, so Robyn sees
   // it; no migration); (b) spreadsheet-style column widths — drag a header's
   // right edge, double-click to reset; remembered per browser in localStorage.
-  const COL_KEYS = ['name', 'email', 'event', 'upload', 'files', 'notes', 'actions'];
-  const COL_DEFAULT = { name: 200, email: 200, event: 130, upload: 120, files: 60, notes: 260, actions: 420 };
+  // Josh 12/2: HONOREE column right of Client — edits admin_info.honoree_names
+  // (the same field as the info sheet's "Honoree Name(s)"), saved on blur.
+  const COL_KEYS = ['name', 'honoree', 'email', 'event', 'upload', 'files', 'notes', 'actions'];
+  const COL_DEFAULT = { name: 200, honoree: 180, email: 200, event: 130, upload: 120, files: 60, notes: 260, actions: 420 };
   const [colW, setColW] = useState({ ...COL_DEFAULT });
   useEffect(() => { // after mount, so the server-rendered table and the browser agree
     try { const j = JSON.parse(localStorage.getItem('studio_admin_colw') || 'null'); if (j && typeof j === 'object') setColW({ ...COL_DEFAULT, ...j }); }
@@ -876,6 +879,21 @@ export default function AdminPage() {
   // Notes: draft per client while typing, saved on blur (merged into admin_info).
   const [noteDraft, setNoteDraft] = useState({});
   const [noteSaved, setNoteSaved] = useState({});
+  const [honDraft, setHonDraft] = useState({});
+  const [honSaved, setHonSaved] = useState({});
+  async function saveClientHonoree(c, text) {
+    const cur = (c.admin_info && typeof c.admin_info === 'object') ? c.admin_info : {};
+    const v = text.trim();
+    if ((cur.honoree_names || '') === v) return;
+    try {
+      await saveAdminInfo(c.id, { ...cur, honoree_names: v });
+      setClients((list) => list.map((x) => (x.id === c.id ? { ...x, admin_info: { ...cur, honoree_names: v } } : x)));
+      setHonSaved((m) => ({ ...m, [c.id]: 'Saved' }));
+      setTimeout(() => setHonSaved((m) => { const n = { ...m }; delete n[c.id]; return n; }), 1500);
+    } catch (e) {
+      setHonSaved((m) => ({ ...m, [c.id]: `Not saved: ${e.message}` }));
+    }
+  }
   async function saveClientNote(c, text) {
     const cur = (c.admin_info && typeof c.admin_info === 'object') ? c.admin_info : {};
     if ((cur.notes || '') === text) return;
@@ -928,7 +946,7 @@ export default function AdminPage() {
     const n = arr.filter((c) => c.archived).length;
     return (
       <tr key="__archived_toggle">
-        <td colSpan={7} style={{ background: 'rgba(255,46,76,0.04)' }}>
+        <td colSpan={8} style={{ background: 'rgba(255,46,76,0.04)' }}>
           <button type="button" onClick={() => setArchOpen((v) => !v)} aria-expanded={archOpen}
             style={{ background: 'transparent', border: '1px solid var(--red)', borderRadius: 999,
               padding: '5px 14px', color: 'var(--red)', fontWeight: 700, fontSize: 12.5,
@@ -3539,7 +3557,7 @@ export default function AdminPage() {
         body: JSON.stringify(form),
       });
       setTicket(result);
-      setForm({ display_name: '', last_name: '', email: '', event_date: '', event_type: '' });
+      setForm({ display_name: '', last_name: '', email: '', event_date: '', event_type: '', honoree: '' });
       loadClients();
     } catch (err) {
       setCreateError(err.message);
@@ -5831,7 +5849,8 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
   }
 
   return (
-    <main className="wrap">
+    // Josh 12/2: admin uses the full browser width (other pages keep .wrap's 1040px)
+    <main className="wrap" style={{ maxWidth: 'none' }}>
       {cropFor && projPhotosClientId && (
         <CropEditor photo={cropFor} busy={cropBusy}
           onSave={(rect, ratio) => cropPhoto(projPhotosClientId, cropFor, rect, ratio)}
@@ -5908,6 +5927,10 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
             <div>
               <label htmlFor="event_type">Event type (optional)</label>
               <input id="event_type" placeholder="Bar Mitzvah, Wedding…" value={form.event_type} onChange={set('event_type')} />
+            </div>
+            <div>
+              <label htmlFor="honoree">Honoree (optional)</label>
+              <input id="honoree" placeholder="Jake Goldberg" value={form.honoree || ''} onChange={set('honoree')} />
             </div>
           </div>
           {form.last_name && form.event_date && (
@@ -6095,10 +6118,11 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
         )}
         {clients.length > 0 && (
           <div style={{ overflowX: 'auto' }}>
-            <table className="colw" style={{ tableLayout: 'fixed', width: COL_KEYS.reduce((n, k) => n + (colW[k] || 0), 0) }}>
+            <table className="colw" style={{ tableLayout: 'fixed', width: `max(100%, ${COL_KEYS.reduce((n, k) => n + (colW[k] || 0), 0)}px)` }}>
               <thead>
                 <tr>
                   {sortHead('name', 'Client')}
+                  <th style={thStyle('honoree')}>Honoree{colGrip('honoree')}</th>
                   <th style={thStyle('email')}>Email{colGrip('email')}</th>
                   {sortHead('event', 'Event')}
                   {sortHead('upload', 'Last upload')}
@@ -6156,6 +6180,17 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
                           </button>{' '}
                           {c.archived && <span className="pill archived">archived</span>}
                         </td>
+                        <td style={{ verticalAlign: 'top' }} onClick={(e) => e.stopPropagation()}>
+                          <input
+                            value={honDraft[c.id] ?? (c.admin_info?.honoree_names || '')}
+                            placeholder="Add honoree…"
+                            onChange={(e) => setHonDraft((d) => ({ ...d, [c.id]: e.target.value }))}
+                            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                            onBlur={(e) => { const v = e.target.value; setHonDraft((d) => { const n = { ...d }; delete n[c.id]; return n; }); saveClientHonoree(c, v); }}
+                            style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', fontSize: 12.5, padding: '5px 7px' }}
+                          />
+                          <div style={{ fontSize: 10.5, height: 12, color: (honSaved[c.id] || '').startsWith('Not') ? '#f5a623' : '#22c55e' }}>{honSaved[c.id] || ''}</div>
+                        </td>
                         <td className="mono" title={c.email}>{c.email}</td>
                         <td>
                           {c.event_date}
@@ -6204,7 +6239,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
 
                       {reqFor === c.id && (
                         <tr>
-                          <td colSpan={7} style={{ padding: '6px 8px 16px' }}>
+                          <td colSpan={8} style={{ padding: '6px 8px 16px' }}>
                             <ReviewRequest client={c} api={api} onDone={loadClients} onClose={() => setReqFor(null)} />
                           </td>
                         </tr>
@@ -6212,7 +6247,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
 
                       {isOpen && (
                         <tr className="row-workspace">
-                          <td colSpan={7} style={{ background: 'rgba(127,127,127,0.06)', padding: '18px 16px' }}>
+                          <td colSpan={8} style={{ background: 'rgba(127,127,127,0.06)', padding: '18px 16px' }}>
                             <div className="client-workspace">
                               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                                 <button
