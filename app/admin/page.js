@@ -1421,6 +1421,24 @@ export default function AdminPage() {
   async function downloadZip(clientId, ids, filename) {
     const list = [...ids];
     if (!list.length) { setZipMsg('No files to download.'); return; }
+    // 12/7/2026 Josh: "Entrance Video" (11 files, ~428MB) saved an EMPTY zip.
+    // Vercel caps a function's response at ~4.5MB, so a server zip of videos
+    // can never arrive — and Chrome's Save-As had already made the 0-byte file.
+    // Over ~4MB we skip the zip and the picker and download each file straight
+    // from R2 with its signed link, 1.5s apart (closer, Chrome drops some).
+    const files = list.map((id) => mediaFiles.find((m) => m.id === id)).filter(Boolean);
+    const totalBytes = files.reduce((n, m) => n + (Number(m.sizeBytes) || 0), 0);
+    if (totalBytes > 4 * 1024 * 1024 || files.some((m) => m.isVideo)) {
+      const direct = files.filter((m) => m.downloadUrl || m.url);
+      if (!direct.length) { setZipMsg('Download failed: no download links — reload the page and try again.'); return; }
+      setZipMsg(`Downloading ${direct.length} files one by one to your Downloads folder (${(totalBytes / (1024 * 1024)).toFixed(0)} MB — too big for one ZIP). If Chrome asks, choose "Allow" for multiple downloads.`);
+      direct.forEach((m, i) => setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = m.downloadUrl || m.url; a.download = m.filename || ''; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 1500));
+      return;
+    }
     // Open the folder chooser FIRST — it must fire within the click gesture. On
     // Chrome/Edge this is a native "Save As" so you pick any folder (Desktop, etc.);
     // Safari has no picker, so there it falls back to the Downloads folder.
