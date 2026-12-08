@@ -13,6 +13,7 @@ import CropEditor from './CropEditor';
 import SiteAnalytics from './SiteAnalytics';
 import SampleLinks from './SampleLinks';
 import Reviews from './Reviews';
+import MediaCleanup from './MediaCleanup';
 import ReviewRequest from './ReviewRequest';
 
 // Clients move unwanted / duplicate files into this folder; only the admin
@@ -811,6 +812,10 @@ export default function AdminPage() {
   // rvWaiting = the red count on the pill, fetched once the admin is signed in.
   const [rvOpen, setRvOpen] = useState(false);
   const [rvWaiting, setRvWaiting] = useState(0);
+  // Media cleanup (Josh 12/7/2026): projects 90 days past the event, waiting for
+  // an admin to approve deleting the client's uploads. Same one-at-a-time rule.
+  const [mcOpen, setMcOpen] = useState(false);
+  const [mcWaiting, setMcWaiting] = useState(0);
   // Which client row has its "★ Request Review" box open (one at a time).
   const [reqFor, setReqFor] = useState(null);
   useEffect(() => {
@@ -1139,6 +1144,7 @@ export default function AdminPage() {
       loadClients();
       loadMontages();
       api('/api/admin/reviews').then((j) => setRvWaiting(j.waiting || 0)).catch(() => {});
+      api('/api/admin/media-cleanup').then((j) => setMcWaiting(j.waiting || 0)).catch(() => {});
     }
   }, [session, loadClients, loadMontages]);
 
@@ -5891,21 +5897,21 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
             textShadow: '0 0 8px rgba(255,46,76,.55)' }}>
           <span aria-hidden="true" style={{ fontSize: 11 }}>{newOpen ? '▾' : '▸'}</span> New client
         </button>
-        <button type="button" onClick={() => { setSaOpen((v) => !v); setSlOpen(false); setRvOpen(false); }} aria-expanded={saOpen}
+        <button type="button" onClick={() => { setSaOpen((v) => !v); setSlOpen(false); setRvOpen(false); setMcOpen(false); }} aria-expanded={saOpen}
           style={{ background: 'transparent', border: '1px solid var(--blue)', borderRadius: 999,
             padding: '6px 16px', color: '#cfe0ff', fontWeight: 800, fontSize: 13, letterSpacing: '.09em',
             textTransform: 'uppercase', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
             textShadow: '0 0 8px rgba(61,123,255,.6)' }}>
           <span aria-hidden="true" style={{ fontSize: 11 }}>{saOpen ? '▾' : '▸'}</span> Site analytics
         </button>
-        <button type="button" onClick={() => { setSlOpen((v) => !v); setSaOpen(false); setRvOpen(false); }} aria-expanded={slOpen}
+        <button type="button" onClick={() => { setSlOpen((v) => !v); setSaOpen(false); setRvOpen(false); setMcOpen(false); }} aria-expanded={slOpen}
           style={{ background: 'transparent', border: '1px solid var(--blue)', borderRadius: 999,
             padding: '6px 16px', color: '#cfe0ff', fontWeight: 800, fontSize: 13, letterSpacing: '.09em',
             textTransform: 'uppercase', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
             textShadow: '0 0 8px rgba(61,123,255,.6)' }}>
           <span aria-hidden="true" style={{ fontSize: 11 }}>{slOpen ? '▾' : '▸'}</span> Sample links
         </button>
-        <button type="button" onClick={() => { setRvOpen((v) => !v); setSaOpen(false); setSlOpen(false); }} aria-expanded={rvOpen}
+        <button type="button" onClick={() => { setRvOpen((v) => !v); setSaOpen(false); setSlOpen(false); setMcOpen(false); }} aria-expanded={rvOpen}
           style={{ background: 'transparent', border: '1px solid var(--blue)', borderRadius: 999,
             padding: '6px 16px', color: '#cfe0ff', fontWeight: 800, fontSize: 13, letterSpacing: '.09em',
             textTransform: 'uppercase', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
@@ -5915,10 +5921,21 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
             <span style={{ background: 'var(--red)', color: '#fff', borderRadius: 999, fontSize: 11, padding: '0 7px', letterSpacing: 0, textShadow: 'none' }}>{rvWaiting}</span>
           )}
         </button>
+        <button type="button" onClick={() => { setMcOpen((v) => !v); setSaOpen(false); setSlOpen(false); setRvOpen(false); }} aria-expanded={mcOpen}
+          style={{ background: 'transparent', border: '1px solid var(--blue)', borderRadius: 999,
+            padding: '6px 16px', color: '#cfe0ff', fontWeight: 800, fontSize: 13, letterSpacing: '.09em',
+            textTransform: 'uppercase', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+            textShadow: '0 0 8px rgba(61,123,255,.6)' }}>
+          <span aria-hidden="true" style={{ fontSize: 11 }}>{mcOpen ? '▾' : '▸'}</span> Media cleanup
+          {mcWaiting > 0 && (
+            <span style={{ background: 'var(--red)', color: '#fff', borderRadius: 999, fontSize: 11, padding: '0 7px', letterSpacing: 0, textShadow: 'none' }}>{mcWaiting}</span>
+          )}
+        </button>
         </div>
         {saOpen && <SiteAnalytics api={api} />}
         {slOpen && <SampleLinks api={api} />}
         {rvOpen && <Reviews api={api} onCount={setRvWaiting} />}
+        {mcOpen && <MediaCleanup api={api} onCount={setMcWaiting} />}
         {/* The ticket — the one-time username/password and portal link — lives in
             this section, so the fold has to stay OPEN while one is on screen or
             creating a client would hide the credentials it just produced. That is
