@@ -6112,7 +6112,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
               <div className="client-workspace">
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <button type="button" className={activeTool === 'montage' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'montage')}>Montage Maker</button>
-                  <button type="button" className={activeTool === 'cut' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'cut')}>Send a cut</button>
+                  <button type="button" className={activeTool === 'cut' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'cut')}>Send to client</button>
                   <button type="button" className={activeTool === 'sendfiles' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'sendfiles')}>Send files</button>
                   <button type="button" className={activeTool === 'intake' ? 'btn-primary' : 'btn-ghost'} style={tabLoaded(c, 'intake') ? TAB_DONE_STYLE : undefined} onClick={() => chooseTool(c, 'intake')}>Intake form</button>
                   <button type="button" className={activeTool === 'files' ? 'btn-primary' : 'btn-ghost'} style={tabLoaded(c, 'files') ? TAB_DONE_STYLE : undefined} onClick={() => chooseTool(c, 'files')}>Files</button>
@@ -6300,7 +6300,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
                                   className={activeTool === 'cut' ? 'btn-primary' : 'btn-ghost'}
                                   onClick={() => chooseTool(c, 'cut')}
                                 >
-                                  Send a cut
+                                  Send to client
                                 </button>
                                 <button
                                   type="button"
