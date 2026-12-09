@@ -14,6 +14,7 @@ import SiteAnalytics from './SiteAnalytics';
 import SampleLinks from './SampleLinks';
 import Reviews from './Reviews';
 import MediaCleanup from './MediaCleanup';
+import SendFiles from './SendFiles'; // Josh 12/9/2026: send any files to a client
 import ReviewRequest from './ReviewRequest';
 
 // Clients move unwanted / duplicate files into this folder; only the admin
@@ -6112,6 +6113,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <button type="button" className={activeTool === 'montage' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'montage')}>Montage Maker</button>
                   <button type="button" className={activeTool === 'cut' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'cut')}>Send a cut</button>
+                  <button type="button" className={activeTool === 'sendfiles' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'sendfiles')}>Send files</button>
                   <button type="button" className={activeTool === 'intake' ? 'btn-primary' : 'btn-ghost'} style={tabLoaded(c, 'intake') ? TAB_DONE_STYLE : undefined} onClick={() => chooseTool(c, 'intake')}>Intake form</button>
                   <button type="button" className={activeTool === 'files' ? 'btn-primary' : 'btn-ghost'} style={tabLoaded(c, 'files') ? TAB_DONE_STYLE : undefined} onClick={() => chooseTool(c, 'files')}>Files</button>
                   <button type="button" className={activeTool === 'info' ? 'btn-primary' : 'btn-ghost'} onClick={() => chooseTool(c, 'info')}>Details</button>
@@ -6119,6 +6121,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
                 </div>
                 {activeTool === 'montage' && renderMontageTool(c)}
                 {activeTool === 'cut' && renderCutTool()}
+                {activeTool === 'sendfiles' && <SendFiles api={api} client={c} />}
                 {activeTool === 'intake' && renderIntakeTool(c)}
                 {activeTool === 'files' && renderFilesTool(c)}
                 {activeTool === 'info' && <ClientInfoForm client={c} siteUrl={siteUrl} onSaved={loadClients} />}
@@ -6301,6 +6304,13 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
                                 </button>
                                 <button
                                   type="button"
+                                  className={activeTool === 'sendfiles' ? 'btn-primary' : 'btn-ghost'}
+                                  onClick={() => chooseTool(c, 'sendfiles')}
+                                >
+                                  Send files
+                                </button>
+                                <button
+                                  type="button"
                                   className={activeTool === 'intake' ? 'btn-primary' : 'btn-ghost'}
                                   style={tabLoaded(c, 'intake') ? TAB_DONE_STYLE : undefined}
                                   onClick={() => chooseTool(c, 'intake')}
@@ -6336,6 +6346,7 @@ Drag any photo to a new spot to reorder it — the order saves automatically and
 
                               {activeTool === 'montage' && renderMontageTool(c)}
                               {activeTool === 'cut' && renderCutTool()}
+                              {activeTool === 'sendfiles' && <SendFiles api={api} client={c} />}
                               {activeTool === 'intake' && renderIntakeTool(c)}
                               {activeTool === 'files' && renderFilesTool(c)}
                               {activeTool === 'info' && <ClientInfoForm client={c} siteUrl={siteUrl} onSaved={loadClients} />}
